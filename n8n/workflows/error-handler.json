@@ -1,0 +1,193 @@
+{
+  "id": "lendloopErrors01",
+  "name": "LendLoop: Error handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "0d771cf4-9416-572c-a938-02081f808ecb",
+      "name": "When a workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "executionId",
+              "value": "={{ String($json.execution?.id ?? 'trigger-' + Date.now()) }}",
+              "type": "string"
+            },
+            {
+              "id": "2",
+              "name": "workflowName",
+              "value": "={{ $json.workflow.name }}",
+              "type": "string"
+            },
+            {
+              "id": "3",
+              "name": "failedNode",
+              "value": "={{ $json.execution?.lastNodeExecuted ?? 'trigger' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "926685fa-5fac-5fd0-9753-2ce8807aae75",
+      "name": "Describe failure",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "LendLoop <no-reply@lendloop.example>",
+        "toEmail": "ops@lendloop.example",
+        "subject": "=n8n failed: {{ $json.workflowName }}",
+        "emailFormat": "text",
+        "text": "=Workflow: {{ $json.workflowName }}\nFailed at: {{ $json.failedNode }}\nExecution: {{ $json.executionId }}\n\nOpen the execution in n8n for details.",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "84ebb38a-3b0f-593c-89ee-414ae53f5bde",
+      "name": "Email the operator",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        -100
+      ],
+      "credentials": {
+        "smtp": {
+          "id": "lendloopSmtp0001",
+          "name": "LendLoop SMTP"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "lendloopConvex01",
+          "cachedResultName": "LendLoop: Signed Convex request"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "method": "POST",
+            "path": "/automation/workflow-failures",
+            "body": "={{ JSON.stringify({ executionId: $json.executionId, workflowName: $json.workflowName, failedNode: $json.failedNode }) }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "method",
+              "displayName": "method",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "path",
+              "displayName": "path",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "body",
+              "displayName": "body",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "64261055-d8ad-5c04-bccb-701156a148d7",
+      "name": "Record in Convex",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        440,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Error handler\nTwo independent channels, so one outage can't hide a failure: an email to the operator and an entry on the LendLoop admin page. Error text is left out because it can contain personal data.",
+        "width": 600,
+        "height": 160
+      },
+      "id": "3cd6ca8e-368b-519c-bede-122182114f8c",
+      "name": "Note 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -300
+      ]
+    }
+  ],
+  "connections": {
+    "When a workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Describe failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Describe failure": {
+      "main": [
+        [
+          {
+            "node": "Email the operator",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Record in Convex",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {}
+}

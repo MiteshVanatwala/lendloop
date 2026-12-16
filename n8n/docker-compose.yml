@@ -1,0 +1,38 @@
+name: lendloop
+
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.49.9
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      # Encrypts the credentials stored in the volume. The HMAC secrets are n8n
+      # credentials, so they are deliberately not passed in as variables here.
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Run scripts/setup-automation.sh first}
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "true"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_SECURE_COOKIE: "false" # plain http on localhost
+      # Executions contain names and email addresses, so don't keep them for long.
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "72" # hours
+      GENERIC_TIMEZONE: Etc/UTC
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # Linux; built in on Docker Desktop
+    volumes:
+      - n8n-data:/home/node/.n8n
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5678/healthz || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # Catches every email. Read them at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  n8n-data:
