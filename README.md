@@ -29,7 +29,17 @@ cp .env.example .env.local
 
 1. Create an application with email sign-in. Turn on first names if you want members shown by name.
 2. Activate the **Convex** integration in the Clerk dashboard, and copy the Frontend API URL it shows (`https://….clerk.accounts.dev`).
-3. Copy the publishable key and secret key into `.env.local`.
+3. Under **Sessions → Customize session token**, add these claims. Without them Convex can't see who to notify, and sign-in stops with an error.
+
+   ```json
+   {
+     "email": "{{user.primary_email_address}}",
+     "email_verified": "{{user.email_verified}}",
+     "given_name": "{{user.first_name}}"
+   }
+   ```
+
+4. Copy the publishable key and secret key into `.env.local`.
 
 **3. Start Convex**
 

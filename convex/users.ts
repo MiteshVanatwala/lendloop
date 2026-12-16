@@ -8,7 +8,10 @@ export const ensure = mutation({
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) fail("UNAUTHENTICATED", "Sign in to continue.");
-    if (!identity.email || identity.emailVerified === false) {
+    if (!identity.email) {
+      fail("INVALID", "Clerk didn’t share an email. Add the session token claims from the README.");
+    }
+    if (identity.emailVerified === false) {
       fail("INVALID", "LendLoop needs a verified email address to notify you.");
     }
     // Neighbors only ever see a first name.
