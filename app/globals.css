@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-canvas: #f6f7f6;
+  --color-ink: #17211c;
+  --color-muted: #5a665f;
+  --color-line: #dde2de;
+  --color-brand: #1d5c42;
+  --color-brand-dark: #15452f;
+  --color-brand-soft: #e4f0e9;
+}
+
+@layer base {
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .field {
+    @apply w-full rounded-md border border-line bg-white px-3 py-2 text-base sm:text-sm;
+  }
+}
