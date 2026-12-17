@@ -33,7 +33,8 @@ export const loans = query({
     const loans = await ctx.db.query("loans").order("desc").take(LIST_LIMIT);
     return await Promise.all(
       loans.map(async (loan) => {
-        const [owner, borrower, activity] = await Promise.all([
+        const [tool, owner, borrower, activity] = await Promise.all([
+          ctx.db.get(loan.toolId),
           ctx.db.get(loan.ownerId),
           ctx.db.get(loan.borrowerId),
           loanActivity(ctx, loan._id),
@@ -41,6 +42,7 @@ export const loans = query({
         return {
           id: loan._id,
           toolName: loan.toolName,
+          category: tool?.category ?? ("other" as const),
           lenderName: owner?.name ?? "Neighbor",
           borrowerName: borrower?.name ?? "Neighbor",
           startDate: loan.startDate,

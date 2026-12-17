@@ -92,6 +92,29 @@ export const browse = query({
   },
 });
 
+/** The days a tool is spoken for. Says nothing about who has it. */
+export const takenDates = query({
+  args: { toolId: v.id("tools"), today: v.string() },
+  returns: v.array(v.object({ startDate: v.string(), endDate: v.string() })),
+  handler: async (ctx, { toolId, today }) => {
+    await requireUser(ctx);
+    assertDate(today);
+    const tool = await ctx.db.get(toolId);
+    if (!tool || tool.removed) return [];
+    const approved = await ctx.db
+      .query("loans")
+      .withIndex("by_tool_status", (q) => q.eq("toolId", toolId).eq("status", "approved"))
+      .collect();
+    return approved
+      .map(({ startDate, endDate }) => ({
+        startDate,
+        // Overdue means still out, the same rule loans.request enforces.
+        endDate: endDate < today ? today : endDate,
+      }))
+      .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  },
+});
+
 export const mine = query({
   args: { today: v.string() },
   handler: async (ctx, { today }) => {

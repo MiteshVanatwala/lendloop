@@ -131,13 +131,15 @@ export const markReturned = mutation({
 });
 
 async function toLoanView(ctx: QueryCtx, loan: Doc<"loans">, counterpartId: Id<"users">) {
-  const [counterpart, activity] = await Promise.all([
+  const [counterpart, tool, activity] = await Promise.all([
     ctx.db.get(counterpartId),
+    ctx.db.get(loan.toolId),
     loanActivity(ctx, loan._id),
   ]);
   return {
     id: loan._id,
     toolName: loan.toolName,
+    category: tool?.category ?? ("other" as const),
     counterpartName: counterpart?.name ?? "Neighbor",
     startDate: loan.startDate,
     endDate: loan.endDate,

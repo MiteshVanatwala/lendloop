@@ -53,6 +53,7 @@ describe("signed out", () => {
     const calls = [
       () => t.query(api.tools.browse, { today: today(), paginationOpts: page }),
       () => t.query(api.tools.mine, { today: today() }),
+      () => t.query(api.tools.takenDates, { toolId, today: today() }),
       () => t.mutation(api.tools.create, DRILL),
       () => t.mutation(api.tools.update, { toolId, ...DRILL }),
       () => t.mutation(api.tools.remove, { toolId }),
@@ -120,6 +121,23 @@ describe("users", () => {
     expect(await stranger.query(api.loans.incoming, {})).toEqual([]);
     expect(await stranger.query(api.tools.mine, { today: today() })).toEqual([]);
     expect(await owner.query(api.loans.incoming, {})).toHaveLength(1);
+  });
+
+  test("see when a tool is taken, but not who has it", async () => {
+    const toolId = await listTool(t, owner);
+    const approved = await requestTool(borrower, toolId, inDays(1), inDays(3));
+    await requestTool(stranger, toolId, inDays(10), inDays(12)); // pending, so not taken
+    await owner.mutation(api.loans.approve, { loanId: approved });
+    expect(await stranger.query(api.tools.takenDates, { toolId, today: today() })).toEqual([
+      { startDate: inDays(1), endDate: inDays(3) },
+    ]);
+
+    await t.run((ctx) =>
+      ctx.db.patch(approved, { startDate: inDays(-5), endDate: inDays(-2) }),
+    );
+    expect(await stranger.query(api.tools.takenDates, { toolId, today: today() })).toEqual([
+      { startDate: inDays(-5), endDate: today() },
+    ]);
   });
 
   test("never receive another member's email", async () => {
