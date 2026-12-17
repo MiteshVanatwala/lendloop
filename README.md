@@ -4,9 +4,12 @@
 
 A neighborhood tool-lending board. Neighbors list tools, request to borrow them for a date range, and get notifications and overdue reminders from n8n.
 
+![The public page: available tools hanging on a tool wall](docs/public.png)
+
 Built with Next.js 16 (App Router), Clerk, Convex, n8n and TypeScript.
 
 - [Run it locally](#run-it-locally)
+- [Screens](#screens)
 - [Try the main flows](#try-the-main-flows)
 - [Environment variables](#environment-variables)
 - [Architecture](#architecture)
@@ -85,11 +88,21 @@ Convex Cloud can't reach n8n on your laptop, so n8n needs a public URL, for exam
 For n8n Cloud, import the files in `n8n/workflows` by hand, create two **Crypto** credentials and one **SMTP** credential, and select them in the nodes that ask for one.
 </details>
 
+## Screens
+
+An available tool hangs on the wall. A tool on loan leaves only its painted outline.
+
+![Browse: solid drawings for available tools, dashed outlines for tools on loan](docs/browse.png)
+
+| Pick dates around days already taken | See each loan's progress and its automated emails |
+|---|---|
+| ![Request form with a calendar](docs/request.png) | ![An overdue loan with the reminder under its due date](docs/progress.png) |
+
 ## Try the main flows
 
 Sign in as two people by using two browsers. In a Clerk development app, any address like `ana+clerk_test@example.com` works with the code `424242`.
 
-1. **Request and approve.** Ana lists a tool, Ben requests it, Ana approves. Each step sends an email to Mailpit and adds a line to the loan, such as “Approval notice sent just now”.
+1. **Request and approve.** Ana lists a tool, Ben requests it, Ana approves. Each step sends an email to Mailpit and appears on the loan’s progress line, such as “Approval notice sent just now”.
 2. **Overdue reminder.** The app refuses past dates, so move an approved loan back and run the workflow without waiting for 09:00 UTC:
 
    ```bash
@@ -149,7 +162,7 @@ flowchart LR
 1. The mutation that changes a loan also writes an `automationEvents` row and schedules its dispatch. All three commit together, so a status change can't lose its notification.
 2. Convex posts `{eventId, type, timestamp}` to n8n with an HMAC signature.
 3. n8n verifies the signature, answers 202, and **claims** the event from Convex. Only a granted claim returns the recipient and the message details.
-4. n8n sends the email and reports `delivered` or `failed`. The loan's activity line updates live.
+4. n8n sends the email and reports `delivered` or `failed`. The loan's progress line updates live.
 
 Reminders work the same way, except that a daily schedule starts them and the event is created by the claim.
 
@@ -179,7 +192,7 @@ Every public Convex function calls `requireUser` or `requireAdmin` first, then c
 | Action | Signed out | User | Admin |
 |---|---|---|---|
 | See name and category of available tools | ✓ | ✓ | ✓ |
-| Browse full listings, request a loan | | ✓ | ✓ |
+| Browse full listings, see which dates are taken, request a loan | | ✓ | ✓ |
 | Create, edit, delete own listings | | ✓ | ✓ |
 | Approve, decline, mark returned | | Own tools | Own tools |
 | Cancel a pending request | | Own requests | Own requests |
@@ -207,6 +220,7 @@ Loan rules I had to decide: approved dates for a tool can't overlap, an overdue 
 **Data**
 
 - The public query returns a name and category, without even an id.
+- The list of taken dates says nothing about who has the tool.
 - Neighbors see each other's first name. Only admins see email addresses, because first names can't tell two members apart.
 - The webhook and the overdue list carry ids, with no personal data. A successful claim returns the recipient's first name and email, the tool name and the dates. The other party is never included.
 - Error reports contain the workflow, node and execution id. Error text is left out because it can quote an address.
