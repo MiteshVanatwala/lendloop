@@ -14,6 +14,7 @@ import {
 import { useToday } from "@/lib/dates";
 import { useAction } from "@/lib/use-action";
 import { AvailabilityBadge } from "./availability-badge";
+import { ToolDrawing, ToolTile } from "./tool-drawing";
 import { Button, ConfirmButton, Dialog, Empty, ErrorText, Loading, PageHeader } from "./ui";
 
 type Listing = FunctionReturnType<typeof api.tools.mine>[number];
@@ -31,9 +32,11 @@ export function MyListings() {
       {!tools ? (
         <Loading />
       ) : tools.length === 0 ? (
-        <Empty>You haven’t listed anything yet.</Empty>
+        <Empty action={<Button onClick={() => setEditing("new")}>List your first tool</Button>}>
+          Your part of the wall is empty.
+        </Empty>
       ) : (
-        <ul className="divide-y divide-line rounded-lg border border-line bg-white">
+        <ul className="space-y-4">
           {tools.map((tool) => (
             <ListingRow key={tool.id} tool={tool} onEdit={() => setEditing(tool)} />
           ))}
@@ -50,14 +53,15 @@ function ListingRow({ tool, onEdit }: { tool: Listing; onEdit: () => void }) {
   const remove = useMutation(api.tools.remove);
   const { run, pending, error } = useAction();
   return (
-    <li className="flex flex-wrap items-center justify-between gap-4 p-4">
-      <div className="min-w-0 flex-1 basis-64">
+    <li className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-white p-4 sm:p-5">
+      <ToolTile category={tool.category} away={tool.availability.state === "on_loan"} />
+      <div className="min-w-0 flex-1 basis-48">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-semibold break-words">{tool.name}</h2>
+          <h2 className="text-lg font-semibold break-words">{tool.name}</h2>
           <AvailabilityBadge value={tool.availability} />
         </div>
         <p className="mt-1 text-sm text-muted">
-          {tool.category} · {tool.condition}
+          {tool.category}, {tool.condition}
         </p>
         <p className="mt-1 text-sm break-words">{tool.description}</p>
         <ErrorText>{error}</ErrorText>
@@ -69,7 +73,7 @@ function ListingRow({ tool, onEdit }: { tool: Listing; onEdit: () => void }) {
         <ConfirmButton
           confirmLabel="Delete listing?"
           disabled={pending}
-          onConfirm={() => void run(() => remove({ toolId: tool.id }))}
+          onConfirm={() => void run(() => remove({ toolId: tool.id }), `${tool.name} deleted.`)}
         >
           Delete
         </ConfirmButton>
@@ -82,6 +86,7 @@ function ToolDialog({ tool, onClose }: { tool: Listing | null; onClose: () => vo
   const create = useMutation(api.tools.create);
   const update = useMutation(api.tools.update);
   const { run, pending, error } = useAction();
+  const [category, setCategory] = useState<Category>(tool?.category ?? CATEGORIES[0]);
 
   return (
     <Dialog title={tool ? "Edit listing" : "List a tool"} onClose={onClose}>
@@ -92,16 +97,20 @@ function ToolDialog({ tool, onClose }: { tool: Listing | null; onClose: () => vo
           const form = new FormData(event.currentTarget);
           const fields = {
             name: String(form.get("name")),
-            category: form.get("category") as Category,
+            category,
             condition: form.get("condition") as Condition,
             description: String(form.get("description")),
           };
-          const saved = await run(() =>
-            tool ? update({ toolId: tool.id, ...fields }) : create(fields),
+          const saved = await run(
+            () => (tool ? update({ toolId: tool.id, ...fields }) : create(fields)),
+            tool ? "Changes saved." : `${fields.name.trim()} is on the wall.`,
           );
           if (saved) onClose();
         }}
       >
+        <div className="wall flex h-32 items-center justify-center rounded-lg">
+          <ToolDrawing category={category} className="size-20 text-tool" />
+        </div>
         <label className="block text-sm font-medium">
           Name
           <input
@@ -115,7 +124,11 @@ function ToolDialog({ tool, onClose }: { tool: Listing | null; onClose: () => vo
         <div className="grid grid-cols-2 gap-3">
           <label className="text-sm font-medium">
             Category
-            <select name="category" defaultValue={tool?.category} className="field mt-1">
+            <select
+              value={category}
+              onChange={(event) => setCategory(event.target.value as Category)}
+              className="field mt-1"
+            >
               {CATEGORIES.map((name) => (
                 <option key={name}>{name}</option>
               ))}

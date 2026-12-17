@@ -2,13 +2,18 @@
 
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --color-canvas: #f6f7f6;
-  --color-ink: #17211c;
-  --color-muted: #5a665f;
-  --color-line: #dde2de;
+  --color-canvas: #f3f6f4;
+  --color-ink: #14211b;
+  --color-muted: #53615a;
+  --color-line: #d9e0dc;
   --color-brand: #1d5c42;
   --color-brand-dark: #15452f;
-  --color-brand-soft: #e4f0e9;
+  --color-brand-soft: #e0efe7;
+  /* The tool wall: painted board, and tools in safety yellow. */
+  --color-wall: #14402f;
+  --color-wall-muted: #b4cfc2;
+  --color-tool: #ffc933;
+  --color-tool-dark: #f0b400;
 }
 
 @layer base {
@@ -23,10 +28,42 @@
     outline: 2px solid var(--color-brand);
     outline-offset: 2px;
   }
+  .wall :focus-visible {
+    outline-color: var(--color-tool);
+  }
 }
 
 @layer components {
   .field {
     @apply w-full rounded-md border border-line bg-white px-3 py-2 text-base sm:text-sm;
+  }
+  /* A pegboard: evenly spaced holes in a painted board. */
+  .wall {
+    color: white;
+    background-color: var(--color-wall);
+    background-image: radial-gradient(circle, rgb(0 0 0 / 0.34) 1.6px, transparent 2.1px);
+    background-size: 18px 18px;
+  }
+  /* A strip from a label maker, as stuck under a hook. */
+  .label-tape {
+    @apply inline-block max-w-full rounded-xs bg-ink px-2 py-0.5 font-mono text-xs font-semibold tracking-wide break-words text-white;
+  }
+  /* Days that can't be picked. */
+  .hatched {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      var(--color-line) 0 3px,
+      transparent 3px 7px
+    );
+  }
+  /* A hanging tool sways when you reach for it. */
+  .hang {
+    transform-origin: 50% 0;
+    transition: transform 250ms ease-out;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .group:hover .hang {
+      transform: rotate(4deg);
+    }
   }
 }

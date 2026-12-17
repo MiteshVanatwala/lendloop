@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { buttonClass, type Variant } from "./button-class";
+import { ToolDrawing } from "./tool-drawing";
 
 export function Button({
   variant = "primary",
@@ -41,7 +42,7 @@ export function ConfirmButton({
 }
 
 const TONES = {
-  neutral: "bg-neutral-200/70 text-neutral-800",
+  neutral: "bg-neutral-200 text-neutral-800",
   green: "bg-brand-soft text-brand-dark",
   amber: "bg-amber-100 text-amber-900",
   red: "bg-red-100 text-red-800",
@@ -60,25 +61,38 @@ export function Badge({ tone, children }: { tone: keyof typeof TONES; children: 
 export function PageHeader({ title, action }: { title: string; action?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
       {action}
     </div>
   );
 }
 
-export function Empty({ children }: { children: ReactNode }) {
+/** An empty hook on the wall, with the next thing to do. */
+export function Empty({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <p className="rounded-lg border border-dashed border-line px-6 py-12 text-center text-muted">
-      {children}
-    </p>
+    <div className="flex flex-col items-center rounded-xl border border-dashed border-line px-6 py-12 text-center">
+      <ToolDrawing category="hand tools" away className="size-16 text-muted" />
+      <p className="mt-4 text-muted">{children}</p>
+      {action && <div className="mt-5">{action}</div>}
+    </div>
   );
 }
 
-export function Loading() {
+/** Gray shapes where the content will be, so the page doesn't jump when it arrives. */
+export function Loading({ shape = "rows" }: { shape?: "rows" | "cards" }) {
+  const cards = shape === "cards";
   return (
-    <p role="status" className="py-12 text-center text-muted">
-      Loading…
-    </p>
+    <div role="status">
+      <span className="sr-only">Loading…</span>
+      <div className={cards ? "grid gap-5 sm:grid-cols-2 lg:grid-cols-3" : "space-y-4"}>
+        {Array.from({ length: cards ? 6 : 3 }, (_, i) => (
+          <div
+            key={i}
+            className={`rounded-xl bg-line/60 motion-safe:animate-pulse ${cards ? "h-80" : "h-32"}`}
+          />
+        ))}
+      </div>
+    </div>
   );
 }
 

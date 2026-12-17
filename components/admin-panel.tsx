@@ -4,9 +4,10 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import type { ReactNode } from "react";
 import { api } from "@/convex/_generated/api";
-import { timeAgo } from "@/lib/dates";
+import { timeAgo, useToday } from "@/lib/dates";
+import { groupLoans } from "@/lib/loans";
 import { useAction } from "@/lib/use-action";
-import { LoanCard, LoanList } from "./loan-card";
+import { LoanCard } from "./loan-card";
 import { Badge, Button, Empty, ErrorText, Loading, PageHeader } from "./ui";
 
 export function AdminPanel() {
@@ -19,12 +20,42 @@ export function AdminPanel() {
       <p className="-mt-3 mb-8 text-sm text-muted">
         To remove a listing, use the Remove button in Browse.
       </p>
-      <div className="space-y-10">
+      <Summary />
+      <div className="mt-10 space-y-10">
         <Failures />
         <Members />
         <Loans />
       </div>
     </>
+  );
+}
+
+function Summary() {
+  const today = useToday();
+  const loans = useQuery(api.admin.loans, {});
+  const failures = useQuery(api.admin.automationFailures, {});
+  if (!loans || !failures) return null;
+  const { waiting, out } = groupLoans(loans, today);
+  const overdue = out.filter((loan) => loan.endDate < today).length;
+  const failed = failures.notifications.length + failures.workflows.length;
+  const stats = [
+    { label: "Waiting for an answer", value: waiting.length, alert: false },
+    { label: "Out now", value: out.length, alert: false },
+    { label: "Overdue", value: overdue, alert: overdue > 0 },
+    { label: "Recent automation failures", value: failed, alert: failed > 0 },
+  ];
+  return (
+    <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      {stats.map(({ label, value, alert }) => (
+        <div
+          key={label}
+          className="flex flex-col-reverse justify-end rounded-xl border border-line bg-white p-4"
+        >
+          <dt className="text-sm text-muted">{label}</dt>
+          <dd className={`text-3xl font-bold ${alert ? "text-red-700" : ""}`}>{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -46,7 +77,7 @@ function Failures() {
       {notifications.length + workflows.length === 0 ? (
         <p className="text-sm text-muted">None. Failed notifications and n8n runs appear here.</p>
       ) : (
-        <ul className="divide-y divide-red-100 rounded-lg border border-red-200 bg-white text-sm">
+        <ul className="divide-y divide-red-100 rounded-xl border border-red-200 bg-white text-sm">
           {notifications.map((item) => (
             <li key={item.id} className="p-3">
               <strong>{item.type}</strong> gave up after {item.attempts}{" "}
@@ -72,7 +103,7 @@ function Members() {
       {!members ? (
         <Loading />
       ) : (
-        <ul className="divide-y divide-line rounded-lg border border-line bg-white">
+        <ul className="divide-y divide-line rounded-xl border border-line bg-white">
           {members.map((member) => (
             <MemberRow key={member.id} member={member} />
           ))}
@@ -104,7 +135,12 @@ function MemberRow({
         variant="secondary"
         disabled={pending}
         onClick={() =>
-          void run(() => setTrusted({ userId: member.id, trusted: !member.trustedLender }))
+          void run(
+            () => setTrusted({ userId: member.id, trusted: !member.trustedLender }),
+            member.trustedLender
+              ? `Trust mark removed from ${member.name}.`
+              : `${member.name} is now a Trusted Lender.`,
+          )
         }
       >
         {member.trustedLender ? "Remove trust mark" : "Mark as trusted"}
@@ -122,7 +158,7 @@ function Loans() {
       ) : loans.length === 0 ? (
         <Empty>No loans yet.</Empty>
       ) : (
-        <LoanList>
+        <ul className="space-y-4">
           {loans.map((loan) => (
             <LoanCard
               key={loan.id}
@@ -130,7 +166,7 @@ function Loans() {
               people={`${loan.lenderName} to ${loan.borrowerName}`}
             />
           ))}
-        </LoanList>
+        </ul>
       )}
     </Section>
   );
